@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Long division solver</title>
+<meta name="claude:search" content="An animated long division solver. Type a division problem and press Next, or Auto play with a speed slider, to reveal the working one step at a time: divide, multiply, subtract, bring down. Each part of the working has its own color on squared paper, with a plain sentence explaining every step and a side panel listing each step as an equation. Each step makes a pop sound, with a mute button. A math practice tool, step-by-step division calculator and teaching aid.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#15181c);--ink:light-dark(#1b1e24,#f3f4f6);--line:light-dark(#d8e6f3,#262d35);--top:light-dark(#ffd43b,#4a3b00);--panel:light-dark(#ffffff,#1e2329);--edge:light-dark(#1b1e24,#59636f);
+--divisor:light-dark(#7a2bbf,#cf9cff);--dividend:light-dark(#0b57d0,#82b6ff);--quotient:light-dark(#08743a,#5fdc92);--multiply:light-dark(#b94600,#ffa45c);--subtract:light-dark(#c2185b,#ff8db5);--bring:light-dark(#00707f,#4fd5e6);--remainder:light-dark(#1b1e24,#ffd43b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Lexend,Verdana,sans-serif;display:flex;flex-direction:column}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--dividend);outline-offset:2px}
+.divisor{--k:var(--divisor)}.dividend{--k:var(--dividend)}.quotient{--k:var(--quotient)}.multiply{--k:var(--multiply)}.subtract{--k:var(--subtract)}.bring{--k:var(--bring)}.remainder{--k:var(--remainder)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+header{background:var(--top);padding:18px max(16px,4vw)}
+header>div{max-width:1000px;margin:auto;display:flex;flex-wrap:wrap;gap:12px 28px;align-items:end;justify-content:space-between}
+h1{font-size:32px;line-height:1.05;margin:0 0 6px;font-weight:700}
+.ask{flex:1 1 300px;max-width:460px}
+label{font-weight:600}
+#problem{display:block;width:100%;height:54px;margin-top:4px;padding:0 14px;font-size:24px;font-weight:600;border:2px solid var(--edge);border-radius:10px;background:var(--panel)}
+.check{display:flex;align-items:center;gap:8px;min-height:44px;font-weight:400;font-size:15px;cursor:pointer}
+.check input{width:20px;height:20px;accent-color:var(--dividend)}
+#error{margin:6px 0 0;font-size:15px;font-weight:600}#error:empty{display:none}
+#key{display:flex;flex-wrap:wrap;gap:6px 8px;padding:12px max(16px,4vw);margin:0;list-style:none;justify-content:center;font-size:14px}
+#key li{padding:3px 11px;border-radius:8px;font-weight:600;color:var(--k);border:2px solid var(--k);transition:background .25s,color .25s}
+#key li.on{background:var(--k);color:var(--bg)}
+</style>
+<header><div>
+<div><h1>Long division solver</h1><label class="check"><input type="checkbox" id="decimals">Continue into decimals</label></div>
+<div class="ask"><label for="problem">Write your problem</label>
+<input id="problem" value="947 ÷ 4" placeholder="947 ÷ 4 or 947 / 4" autocomplete="off" spellcheck="false" maxlength="40" aria-describedby="error">
+<p id="error" role="alert"></p></div>
+</div></header>
+<ul id="key" aria-label="Color of each part">
+<li class="divisor">Divisor</li><li class="dividend">Dividend</li><li class="quotient">Quotient</li><li class="multiply">Multiply</li><li class="subtract">Subtract</li><li class="bring">Bring down</li><li class="remainder">Remainder</li></ul>
+<style>
+#paper{flex:1 1 0;overflow:auto}
+#sheet{position:relative;min-height:100%;background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);background-size:var(--c) var(--c)}
+#sheet>*{position:absolute;display:none}
+#sheet>.show{display:grid}
+.cell{width:var(--c);height:var(--c);place-items:center;font-size:calc(var(--c)*.68);line-height:1;font-weight:600;color:var(--k);animation:pop calc(.4s*var(--a,1)) calc(var(--d,0s)*var(--a,1)) both cubic-bezier(.3,1.6,.6,1)}
+.cell::before{content:"";position:absolute;inset:2px;border-radius:7px;background:var(--k);opacity:0;transition:opacity .3s;z-index:-1}
+#sheet{isolation:isolate}
+.cell.hot::before{opacity:.2}
+.cell.final{--k:var(--remainder)}.cell.final::before{opacity:.2}
+.cell.fall{animation:fall calc(.75s*var(--a,1)) both cubic-bezier(.45,0,.3,1)}
+.point{width:calc(var(--c)*.17);height:calc(var(--c)*.17);border-radius:50%;background:var(--k);animation:pop calc(.4s*var(--a,1)) both}
+.bar{height:4px;border-radius:2px;background:var(--k);transform-origin:right;animation:draw calc(.35s*var(--a,1)) both}
+.roof{height:4px;background:var(--ink);transform-origin:left;animation:draw calc(.35s*var(--a,1)) both}
+.hook{width:calc(var(--c)*.2);height:calc(var(--c) + 2px);border-right:4px solid var(--ink);border-radius:0 0 60% 0}
+@keyframes pop{from{opacity:0;transform:scale(.3)}}
+@keyframes fall{from{transform:translateY(var(--from));opacity:.5}}
+@keyframes draw{from{transform:scaleX(0)}}
+#dock{background:var(--panel);border-top:3px solid var(--edge);padding:14px max(16px,4vw) calc(14px + env(safe-area-inset-bottom,0px))}
+#dock>div{max-width:1000px;margin:auto;display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center}
+#say{flex:1 1 320px;min-height:78px}
+#say h2{margin:0;font-size:21px;line-height:1.25;color:var(--k,var(--ink))}
+#say p{margin:3px 0 0}
+#say b{color:var(--k);font-weight:700;white-space:nowrap}
+.btns{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.btns button{height:54px;padding:0 16px;border:2px solid var(--edge);border-radius:10px;background:transparent;font-weight:600;cursor:pointer}
+.btns #next{background:var(--dividend);border-color:var(--dividend);color:var(--bg);font-size:21px;padding:0 34px}
+.btns button:active{transform:translateY(2px)}
+.btns button:disabled{opacity:.4;cursor:default}
+#play{min-width:122px}
+#play.on{background:var(--top)}
+#meta{width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:14px}
+#meta{flex-wrap:wrap;gap:0 16px}
+#status{display:flex;align-items:center;gap:12px}
+.btns #mute{height:44px;padding:0 12px;font-size:15px;min-width:86px}
+.btns #mute[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+#pace{display:flex;align-items:center;gap:12px;flex:0 1 380px}
+#track{flex:1}
+#marks{display:grid;grid-template-columns:1fr auto 1fr;margin-top:-6px;line-height:1.3}
+#marks span:nth-child(2){position:relative;font-weight:600}
+#marks span:nth-child(2)::before{content:"";position:absolute;left:calc(50% - 1px);top:-8px;width:2px;height:8px;background:currentColor}
+#marks span:last-child{text-align:right}
+#speed{display:block;width:100%;height:44px;margin:0;accent-color:var(--dividend);cursor:pointer}
+#secs{min-width:108px;text-align:right;font-weight:600;white-space:nowrap}
+@media(max-width:600px){h1{font-size:26px}.check{min-height:36px}header{padding-block:12px}header>div{gap:4px}#key{font-size:13px;gap:5px;padding-block:8px}#key li{padding:1px 7px}.btns{width:100%}.btns{gap:8px}.btns button{padding:0 8px;height:48px;font-size:15px}.btns #next{flex:1;padding:0 8px;font-size:18px}#play{min-width:84px}#say{flex-basis:100%}}
+@media(max-height:640px){html,body{height:auto}}
+</style>
+<style>
+#board{flex:1 1 0;min-height:190px;display:flex;border-top:2px solid var(--line)}
+#side{flex:0 0 clamp(142px,32%,300px);overflow:auto;background:var(--panel);border-left:3px solid var(--edge);padding:12px clamp(8px,2vw,20px)}
+#side h2{margin:0 0 8px;font-size:17px;line-height:1.2}
+#side ol{list-style:none;margin:0;padding:0}
+#side li{padding:5px 8px;border-radius:8px;font-size:clamp(15px,2.6vw,21px);font-weight:600;line-height:1.35;overflow-wrap:anywhere}
+#side li.round{margin-top:12px}
+#side li:last-child{background:color-mix(in srgb,var(--k,var(--ink)) 14%,transparent);animation:slide calc(.4s*var(--a,1)) both}
+#side b{color:var(--k);font-weight:700}
+@keyframes slide{from{opacity:0;transform:translateX(30px)}}
+@media(max-height:640px){#board{flex:none;height:300px}}
+</style>
+<main id="board"><div id="paper" tabindex="0" role="region" aria-label="Working"><div id="sheet"></div></div>
+<aside id="side" tabindex="0" aria-label="Steps written across"><h2>Each step</h2><ol id="eqs"></ol></aside></main>
+<section id="dock"><div>
+<div id="say" aria-live="polite"></div>
+<div class="btns"><button id="restart">Start over</button><button id="back">Back</button><button id="next">Next</button><button id="play">Auto play</button><div id="meta"><span id="status"><button id="mute" aria-pressed="false">Mute</button><span id="count"></span></span><div id="pace"><div id="track"><input type="range" id="speed" min="0" max="12" step="1" value="3" aria-label="Auto play speed"><div id="marks" aria-hidden="true"><span>Slow</span><span>1 second</span><span>Fast</span></div></div><output id="secs" for="speed">4 s per step</output></div></div></div>
+</div></section>
+<script>
+/*solver*/
+const PLACES=6;
+const b=(k,t)=>`<b class="${k}">${t}</b>`;
+function parse(text){
+  const n='(\\d[\\d,]*(?:\\.\\d*)?|\\.\\d+)';
+  const m=text.trim().match(new RegExp('^'+n+'\\s*(?:÷|/|:|divided by)\\s*'+n+'\\s*=?\\s*\\??$','i'));
+  if(!m)return{error:/-|−/.test(text)?'Use positive numbers only.':'Write two numbers with ÷ or / between them, like 947 / 4.'};
+  for(const t of[m[1],m[2]])if(t.includes(',')&&!/^\d{1,3}(,\d{3})+(\.\d*)?$/.test(t))return{error:'Use a point for decimals, like 7.5 / 2.'};
+  const split=t=>{const[i,f='']=t.replace(/,/g,'').split('.');return[i.replace(/^0+(?=\d)/,'')||'0',f.replace(/0+$/,'')]};
+  const[ai,af]=split(m[1]),[bi,bf]=split(m[2]);
+  const den=+(bi+bf);
+  if(!den)return{error:'You can’t divide by zero. Try another divisor.'};
+  const move=bf.length,f=af.padEnd(move,'0');
+  const int=(ai+f.slice(0,move)).replace(/^0+(?=\d)/,''),frac=f.slice(move);
+  if((int+frac).length>10||String(den).length>5)return{error:'That’s too long to fit. Use up to 10 digits divided by up to 5.'};
+  const show=(i,f)=>f?i+'.'+f:i;
+  return{int,frac,den,move,forced:!!(af||bf),a:show(ai,af),b:show(bi,bf)};
+}
+function solve(p,wantDecimals){
+  const dec=wantDecimals||p.forced,D=p.den,ds=String(D),L=ds.length,d=[...(p.int+p.frac)].map(Number),pt=p.int.length;
+  const cells=[],steps=[];let s=0;
+  const put=(r,c,t,k,x={})=>{const o={type:'cell',r,c,t,k,s,...x};cells.push(o);return o};
+  const num=(r,end,v,k)=>{const t=String(v);return[...t].map((ch,j)=>put(r,end-t.length+1+j,ch,k,{d:(t.length-1-j)*.12}))};
+  const point=(r,k)=>cells.push({type:'point',r,c:L+pt,k,s});
+  const roof=c=>cells.push({type:'roof',r:0,c,w:1,s});
+  const add=(title,html,on,hot,eq)=>{steps.push({title,html,on,hot,eq});s++};
+  const divisor=num(0,L-1,D,'divisor');
+  cells.push({type:'hook',r:0,c:L,s});
+  const top=d.map((v,i)=>{roof(L+i);return put(0,L+i,v,'dividend')});
+  if(p.frac)point(0,'dividend');
+  const N=p.frac?p.int+'.'+p.frac:p.int;
+  add(p.move?'Make the divisor whole':'Set up the problem',
+    p.move?`Move both decimal points ${p.move} place${p.move>1?'s':''} right. ${p.a} ÷ ${p.b} is the same as ${b('dividend',N)} ÷ ${b('divisor',D)}.`
+    :`Put the ${b('dividend','dividend '+N)} inside and the ${b('divisor','divisor '+D)} outside. Press Next to begin.`,['divisor','dividend'],[],`${b('dividend',N)} ÷ ${b('divisor',D)}`);
+  let i=0,w=d[0],row=0,work=[top[0]],q='',r;
+  while(w<D&&i<pt-1){i++;w=w*10+d[i];work.push(top[i])}
+  if(i>0)add('Choose where to start',`${b('divisor',D)} doesn’t fit into ${b('dividend',p.int.slice(0,i))}, so take the first ${i+1} digits: ${b('dividend',w)}.`,['divisor','dividend'],[...divisor,...work],`${b('divisor',D)} > ${b('dividend',p.int.slice(0,i))}, use ${b('dividend',w)}`);
+  for(;;){
+    const n=Math.floor(w/D),wk=row?'subtract':'dividend';
+    const Q=put(-1,L+i,n,'quotient');q+=n;
+    add('Divide',n?`${b(wk,w)} ÷ ${b('divisor',D)}: it fits ${b('quotient',n+(n>1?' times':' time'))}. Write ${b('quotient',n)} on top.`
+      :`${b('divisor',D)} doesn’t fit into ${b(wk,w)}, so write ${b('quotient',0)} on top.`,['divisor','quotient'],[...divisor,...work,Q],`${b(wk,w)} ÷ ${b('divisor',D)} → ${b('quotient',n)}`);
+    r=w-n*D;
+    if(n){
+      const P=num(row+1,L+i,n*D,'multiply');put(row+1,L+i-P.length,'−','multiply');
+      add('Multiply',`${b('divisor',D)} × ${b('quotient',n)} = ${b('multiply',n*D)}. Write it underneath.`,['multiply'],[...divisor,Q,...P],`${b('divisor',D)} × ${b('quotient',n)} = ${b('multiply',n*D)}`);
+      const from=Math.min(work[0].c,P[0].c);
+      cells.push({type:'bar',r:row+2,c:from,w:L+i-from+1,k:'subtract',s});
+      const R=num(row+2,L+i,r,'subtract');
+      add('Subtract',`${b(wk,w)} − ${b('multiply',n*D)} = ${b('subtract',r)}.`,['subtract'],[...work,...P,...R],`${b(wk,w)} − ${b('multiply',n*D)} = ${b('subtract',r)}`);
+      row+=2;work=R;
+    }
+    let extra=false;
+    if(i+1>=d.length){
+      if(!dec||!r||d.length-pt>=PLACES)break;
+      extra=true;
+    }
+    i++;let note='';
+    if(extra){
+      if(d.length===pt)point(0,'dividend');
+      d.push(0);roof(L+i);top.push(put(0,L+i,0,'dividend'));note+=`Add a ${b('dividend',0)} to the dividend. `;
+    }
+    if(i===pt){point(-1,'quotient');q+='.';note+=`Put a ${b('quotient','decimal point')} in the answer. `}
+    w=r*10+d[i];
+    if(row){
+      const B=put(row,L+i,d[i],'bring',{fall:row});work=[...work,B];
+      add('Bring down',`${note}Bring down the ${b('bring',d[i])} to make ${b('subtract',w)}.`,['bring'],[top[i],...work],`${b('subtract',r)} ↓ ${b('bring',d[i])} → ${r?b('subtract',r):''}${b('bring',d[i])}`);
+    }else{
+      work=[...work,top[i]];
+      add('Take one more digit',`${note}Now use ${b('dividend',w)}.`,['dividend'],work,`${b('dividend',r)} ↓ ${b('dividend',d[i])} → ${b('dividend',w)}`);
+    }
+  }
+  let end=L+d.length,ans=b('quotient',q),h;
+  if(dec){
+    h=r?`${p.a} ÷ ${p.b} = ${b('quotient',q+'…')} It keeps going, so we stop after ${PLACES} decimal places.`
+       :`${p.a} ÷ ${p.b} = ${ans}. Nothing is left over. Check: ${b('quotient',q)} × ${b('divisor',p.b)} = ${b('dividend',p.a)}.`;
+  }else if(r){
+    put(-1,end,'R','remainder');[...String(r)].forEach((c,j)=>put(-1,end+1+j,c,'remainder',{d:.12*(j+1)}));
+    end+=1+String(r).length;
+    h=`${p.a} ÷ ${p.b} = ${ans} remainder ${b('remainder',r)}. Check: ${b('quotient',q)} × ${b('divisor',D)} + ${b('remainder',r)} = ${b('dividend',p.a)}.`;
+  }else h=`${p.a} ÷ ${p.b} = ${ans} with no remainder. Check: ${b('quotient',q)} × ${b('divisor',D)} = ${b('dividend',p.a)}.`;
+  steps.push({title:'Finished',html:h,eq:`${b('dividend',p.a)} ÷ ${b('divisor',p.b)} = ${b('quotient',q+(dec&&r?'…':''))}${r&&!dec?' '+b('remainder','R '+r):''}`,on:['quotient',...(r&&!dec?['remainder']:[])],hot:cells.filter(c=>c.type==='cell'&&c.r===-1),final:r&&!dec?work:[]});
+  return{cells,steps,cols:end,q,r};
+}
+/*end*/
+{
+const $=i=>document.getElementById(i),sheet=$('sheet'),paper=$('paper');
+let timer=0,sol,cur=0,bad='',els=[];
+function place(){
+  const W=paper.clientWidth,c=Math.max(24,Math.min(58,Math.floor((W-16)/(sol.cols+1))));
+  const left=Math.max(0,Math.floor((W/c-sol.cols)/2))*c;
+  sheet.style.setProperty('--c',c+'px');
+  sheet.style.width=Math.max(W,sol.cols*c)+'px';
+  const last=Math.max(...sol.cells.filter(o=>o.s<=cur).map(o=>o.r));
+  sheet.style.height=(last+3)*c+'px';
+  sol.cells.forEach((o,i)=>{
+    const st=els[i].style;let x=left+o.c*c,y=(o.r+1)*c;
+    if(o.type==='point'){x-=c*.085;y+=c*.76}
+    if(o.type==='hook')x-=c*.2;
+    if(o.type==='bar'||o.type==='roof'){y-=2;st.width=o.w*c+'px'}
+    st.left=x+'px';st.top=y+'px';
+    if(o.d)st.setProperty('--d',o.d+'s');
+    if(o.fall)st.setProperty('--from',-o.fall*c+'px');
+  });
+  return c;
+}
+function draw(scroll){
+  const st=sol.steps[cur],c=place();
+  sol.cells.forEach((o,i)=>{
+    const l=els[i].classList;
+    l.toggle('show',o.s<=cur);l.toggle('hot',st.hot.includes(o));l.toggle('final',!!st.final&&st.final.includes(o));
+  });
+  document.querySelectorAll('#key li').forEach(li=>li.classList.toggle('on',st.on.includes(li.className.split(' ')[0])));
+  const kind={Divide:'quotient',Multiply:'multiply',Subtract:'subtract','Bring down':'bring'}[st.title]||'';
+  $('say').innerHTML=`<h2 class="${kind}">${st.title}</h2><p>${st.html}</p>`;
+  const kinds={Divide:'quotient',Multiply:'multiply',Subtract:'subtract','Bring down':'bring'};
+  $('eqs').innerHTML=sol.steps.slice(0,cur+1).map(x=>`<li class="${kinds[x.title]||''}${/Divide|Finished/.test(x.title)?' round':''}">${x.eq}</li>`).join('');
+  $('side').scrollTop=$('side').scrollHeight;
+  $('count').textContent=`Step ${cur+1} of ${sol.steps.length}`;
+  $('back').disabled=$('restart').disabled=!cur;$('next').disabled=cur===sol.steps.length-1&&!bad;
+  if(scroll){
+    const rows=sol.cells.filter(o=>o.s===cur).map(o=>o.r),done=cur===sol.steps.length-1;
+    const y=done||!cur?0:rows.length?(Math.max(...rows)+2.5)*c-paper.clientHeight:paper.scrollTop;
+    if(done||!cur||y>paper.scrollTop||Math.max(...rows)<1)paper.scrollTo({top:Math.max(0,y),behavior:matchMedia('(prefers-reduced-motion:reduce)').matches||(timer&&delay()<1)?'auto':'smooth'});
+  }
+}
+function load(step=0){
+  const p=parse($('problem').value);bad=p.error||'';
+  if(bad){$('next').disabled=false;return}
+  $('error').textContent='';
+  sol=solve(p,$('decimals').checked);cur=Math.max(0,Math.min(step|0,sol.steps.length-1));
+  sheet.innerHTML=sol.cells.map(o=>`<span class="${o.type} ${o.k||''}${o.fall?' fall':''}">${o.t??''}</span>`).join('');
+  els=[...sheet.children];draw(true);
+}
+// Sounds are made here with Web Audio: a sine wave that jumps up in pitch and fades fast
+let audio,muted=false;
+try{muted=localStorage.getItem('division-muted')==='1'}catch{}
+const PITCH={Divide:420,Multiply:500,Subtract:360,'Bring down':300,Finished:420};
+const blip=(f,after)=>{
+  const t=audio.currentTime+.01+after,o=audio.createOscillator(),g=audio.createGain();
+  o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(f*2.4,t+.06);
+  g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.4,t+.008);g.gain.exponentialRampToValueAtTime(.0001,t+.13);
+  o.connect(g).connect(audio.destination);o.start(t);o.stop(t+.15);
+};
+const pop=title=>{
+  if(muted)return;
+  try{
+    audio??=new(window.AudioContext||window.webkitAudioContext)();
+    const play=()=>{const f=PITCH[title]||380;blip(f,0);if(title==='Finished'){blip(f*1.25,.13);blip(f*1.5,.26)}};
+    audio.state==='running'?play():audio.resume().then(()=>muted||play()).catch(()=>{});
+  }catch{}
+};
+const showMute=()=>{$('mute').textContent=muted?'Unmute':'Mute';$('mute').setAttribute('aria-pressed',muted)};
+showMute();
+$('mute').onclick=()=>{
+  muted=!muted;showMute();
+  if(audio)muted?audio.suspend():audio.resume();
+  try{localStorage.setItem('division-muted',muted?'1':'0')}catch{}
+};
+const go=n=>{
+  if(bad){$('error').textContent=bad;$('problem').focus();return}
+  const was=cur;cur=Math.max(0,Math.min(sol.steps.length-1,n));draw(true);
+  if(cur!==was)pop(sol.steps[cur].title);
+};
+const PACE=[8,6,5,4,3,2,1,.8,.6,.5,.4,.3,.25];
+const delay=()=>PACE[$('speed').value];
+const tempo=()=>sheet.parentNode.parentNode.style.setProperty('--a',timer?Math.min(1,delay()/1.2):1);
+const pace=()=>{const t=delay()+' s per step';$('secs').textContent=t;$('speed').setAttribute('aria-valuetext',t)};
+const stop=()=>{clearTimeout(timer);timer=0;tempo();$('play').textContent='Auto play';$('play').classList.remove('on')};
+const wait=()=>{clearTimeout(timer);timer=setTimeout(()=>{go(cur+1);cur<sol.steps.length-1?wait():stop()},delay()*1000);tempo()};
+$('play').onclick=()=>{
+  if(timer)return stop();
+  if(bad)return go(cur);
+  go(cur===sol.steps.length-1?0:cur+1);
+  if(cur===sol.steps.length-1)return;
+  $('play').textContent='Pause';$('play').classList.add('on');wait();
+};
+$('speed').oninput=()=>{pace();if(timer)wait()};
+$('next').onclick=()=>{stop();go(cur+1)};
+$('back').onclick=()=>{stop();go(cur-1)};
+$('restart').onclick=()=>{stop();go(0)};
+$('problem').oninput=()=>{stop();load()};
+$('problem').onchange=()=>{$('error').textContent=bad};
+$('problem').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();stop();go(cur+1)}};
+$('decimals').onchange=()=>{stop();load()};
+const ro=new ResizeObserver(()=>sol&&place());
+const start=s=>{
+  load();
+  if(s&&typeof s.t==='string'){$('problem').value=s.t;$('decimals').checked=!!s.d;if(s.x)$('speed').value=s.x;pace();load(s.n)}
+  ro.observe(paper);
+};
+const hot=window.claude?.hot;
+hot?.snapshot?.(()=>({t:$('problem').value,d:$('decimals').checked,n:cur,x:$('speed').value}));
+hot?.ready?hot.ready(start):start(hot?.data);
+}
+</script></body></html>
